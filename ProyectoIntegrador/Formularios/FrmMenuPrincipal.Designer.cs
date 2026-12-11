@@ -2,30 +2,18 @@
 {
     partial class FrmMenuPrincipal
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
-            if (disposing && (components != null))
+            if (disposing && components != null)
             {
                 components.Dispose();
             }
+
             base.Dispose(disposing);
         }
 
-        #region Windows Form Designer generated code
-
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(FrmMenuPrincipal));
@@ -33,13 +21,13 @@
             lblInicio = new Label();
             picAlmacen = new PictureBox();
             picAdopcion = new PictureBox();
-            picDonaciones = new PictureBox();
+            picSolicitudes = new PictureBox();
             btnAlmacen = new Button();
             btnAdopcion = new Button();
-            btnDonaciones = new Button();
+            btnSolicitudes = new Button();
             ((System.ComponentModel.ISupportInitialize)picAlmacen).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picAdopcion).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)picDonaciones).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)picSolicitudes).BeginInit();
             SuspendLayout();
             // 
             // pnlEncabezado
@@ -48,116 +36,109 @@
             pnlEncabezado.Dock = DockStyle.Top;
             pnlEncabezado.Location = new Point(0, 0);
             pnlEncabezado.Name = "pnlEncabezado";
-            pnlEncabezado.Size = new Size(800, 90);
+            pnlEncabezado.Size = new Size(1200, 80);
             pnlEncabezado.TabIndex = 0;
             // 
             // lblInicio
             // 
-            lblInicio.AutoSize = true;
-            lblInicio.Font = new Font("Segoe UI", 24F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblInicio.ForeColor = Color.White;
-            lblInicio.Location = new Point(386, 126);
+            lblInicio.Location = new Point(0, 0);
             lblInicio.Name = "lblInicio";
-            lblInicio.Size = new Size(119, 45);
+            lblInicio.Size = new Size(100, 23);
             lblInicio.TabIndex = 1;
             lblInicio.Text = "INICIO";
+            lblInicio.Visible = false;
             // 
             // picAlmacen
             // 
             picAlmacen.Image = (Image)resources.GetObject("picAlmacen.Image");
-            picAlmacen.Location = new Point(104, 199);
+            picAlmacen.Location = new Point(0, 0);
             picAlmacen.Name = "picAlmacen";
-            picAlmacen.Size = new Size(180, 180);
-            picAlmacen.SizeMode = PictureBoxSizeMode.StretchImage;
+            picAlmacen.Size = new Size(100, 50);
+            picAlmacen.SizeMode = PictureBoxSizeMode.Zoom;
             picAlmacen.TabIndex = 2;
             picAlmacen.TabStop = false;
             // 
             // picAdopcion
             // 
             picAdopcion.Image = (Image)resources.GetObject("picAdopcion.Image");
-            picAdopcion.Location = new Point(334, 199);
+            picAdopcion.Location = new Point(0, 0);
             picAdopcion.Name = "picAdopcion";
-            picAdopcion.Size = new Size(180, 180);
-            picAdopcion.SizeMode = PictureBoxSizeMode.StretchImage;
+            picAdopcion.Size = new Size(100, 50);
+            picAdopcion.SizeMode = PictureBoxSizeMode.Zoom;
             picAdopcion.TabIndex = 3;
             picAdopcion.TabStop = false;
             // 
-            // picDonaciones
+            // picSolicitudes
             // 
-            picDonaciones.Image = (Image)resources.GetObject("picDonaciones.Image");
-            picDonaciones.Location = new Point(564, 199);
-            picDonaciones.Name = "picDonaciones";
-            picDonaciones.Size = new Size(180, 180);
-            picDonaciones.SizeMode = PictureBoxSizeMode.StretchImage;
-            picDonaciones.TabIndex = 4;
-            picDonaciones.TabStop = false;
+            picSolicitudes.Image = (Image)resources.GetObject("picSolicitudes.Image");
+            picSolicitudes.Location = new Point(0, 0);
+            picSolicitudes.Name = "picSolicitudes";
+            picSolicitudes.Size = new Size(100, 50);
+            picSolicitudes.SizeMode = PictureBoxSizeMode.Zoom;
+            picSolicitudes.TabIndex = 4;
+            picSolicitudes.TabStop = false;
             // 
             // btnAlmacen
             // 
-            btnAlmacen.Location = new Point(104, 397);
+            btnAlmacen.Location = new Point(0, 0);
             btnAlmacen.Name = "btnAlmacen";
-            btnAlmacen.Size = new Size(180, 28);
-            btnAlmacen.TabIndex = 5;
-            btnAlmacen.Text = "Almacen";
-            btnAlmacen.UseVisualStyleBackColor = true;
+            btnAlmacen.Size = new Size(75, 23);
+            btnAlmacen.TabIndex = 0;
+            btnAlmacen.Text = "Almacén";
             btnAlmacen.Click += btnAlmacen_Click;
             // 
             // btnAdopcion
             // 
-            btnAdopcion.AutoSize = true;
-            btnAdopcion.Location = new Point(334, 397);
+            btnAdopcion.Location = new Point(0, 0);
             btnAdopcion.Name = "btnAdopcion";
-            btnAdopcion.Size = new Size(180, 28);
-            btnAdopcion.TabIndex = 6;
-            btnAdopcion.Text = "Centro de adopcion";
-            btnAdopcion.UseVisualStyleBackColor = true;
+            btnAdopcion.Size = new Size(75, 23);
+            btnAdopcion.TabIndex = 1;
+            btnAdopcion.Text = "Adopciones";
             btnAdopcion.Click += btnAdopcion_Click;
             // 
-            // btnDonaciones
+            // btnSolicitudes
             // 
-            btnDonaciones.Location = new Point(564, 397);
-            btnDonaciones.Name = "btnDonaciones";
-            btnDonaciones.Size = new Size(180, 28);
-            btnDonaciones.TabIndex = 7;
-            btnDonaciones.Text = "Gestión de Solicitudes";
-            btnDonaciones.UseVisualStyleBackColor = true;
-            btnDonaciones.Click += btnDonaciones_Click;
+            btnSolicitudes.Location = new Point(0, 0);
+            btnSolicitudes.Name = "btnSolicitudes";
+            btnSolicitudes.Size = new Size(75, 23);
+            btnSolicitudes.TabIndex = 2;
+            btnSolicitudes.Text = "Solicitudes";
+            btnSolicitudes.Click += btnSolicitudes_Click;
             // 
             // FrmMenuPrincipal
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = Color.FromArgb(18, 35, 82);
-            ClientSize = new Size(800, 450);
-            Controls.Add(btnDonaciones);
-            Controls.Add(btnAdopcion);
-            Controls.Add(btnAlmacen);
-            Controls.Add(picDonaciones);
-            Controls.Add(picAdopcion);
-            Controls.Add(picAlmacen);
-            Controls.Add(lblInicio);
+            ClientSize = new Size(1200, 700);
             Controls.Add(pnlEncabezado);
+            Controls.Add(lblInicio);
+            Controls.Add(picAlmacen);
+            Controls.Add(picAdopcion);
+            Controls.Add(picSolicitudes);
+            Controls.Add(btnAlmacen);
+            Controls.Add(btnAdopcion);
+            Controls.Add(btnSolicitudes);
             Name = "FrmMenuPrincipal";
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "GATITO-inicio";
+            Text = "HOMESAFE - Inicio";
             WindowState = FormWindowState.Maximized;
             Load += FrmMenuPrincipal_Load;
             ((System.ComponentModel.ISupportInitialize)picAlmacen).EndInit();
             ((System.ComponentModel.ISupportInitialize)picAdopcion).EndInit();
-            ((System.ComponentModel.ISupportInitialize)picDonaciones).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picSolicitudes).EndInit();
             ResumeLayout(false);
-            PerformLayout();
         }
-
-        #endregion
 
         private Panel pnlEncabezado;
         private Label lblInicio;
-        private PictureBox picDonaciones;
+
         private PictureBox picAlmacen;
         private PictureBox picAdopcion;
+        private PictureBox picSolicitudes;
+
         private Button btnAlmacen;
         private Button btnAdopcion;
-        private Button btnDonaciones;
+        private Button btnSolicitudes;
     }
 }
