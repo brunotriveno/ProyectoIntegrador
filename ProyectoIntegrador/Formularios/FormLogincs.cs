@@ -27,12 +27,39 @@ namespace ProyectoIntegrador.Formularios
         private Panel pnlContenido = new Panel();
 
         private Button btnMostrar = new Button();
+        private readonly Autenticacion autenticacion = new Autenticacion();
+
+        private readonly System.Windows.Forms.Timer temporizadorBloqueo =
+            new System.Windows.Forms.Timer();
+
+        private readonly Label lblEstadoAcceso = new Label();
 
         public FormLogincs()
         {
             InitializeComponent();
             CrearLogin();
             AcceptButton = btnIngresar;
+
+            lblEstadoAcceso.SetBounds(20, 505, 380, 30);
+            lblEstadoAcceso.Font = new Font("Segoe UI", 10);
+            lblEstadoAcceso.ForeColor = textoSecundario;
+            lblEstadoAcceso.TextAlign = ContentAlignment.MiddleCenter;
+
+            pnlLogin.Controls.Add(lblEstadoAcceso);
+            lblEstadoAcceso.BringToFront();
+
+            temporizadorBloqueo.Interval = 1000;
+
+            temporizadorBloqueo.Tick += (s, e) =>
+                ActualizarBloqueo();
+
+            txtUsuario.TextChanged += (s, e) =>
+                ActualizarBloqueo();
+
+            FormClosed += (s, e) =>
+                temporizadorBloqueo.Dispose();
+
+            ActualizarBloqueo();
         }
 
         private void CrearLogin()
@@ -41,7 +68,7 @@ namespace ProyectoIntegrador.Formularios
 
             Text = "HOMESAFE - Inicio de sesión";
             BackColor = fondo;
-            ClientSize = new Size(1000, 700);
+            ClientSize = new Size(1000, 760);
             MinimumSize = new Size(650, 650);
             FormBorderStyle = FormBorderStyle.Sizable;
             StartPosition = FormStartPosition.CenterScreen;
@@ -92,15 +119,15 @@ namespace ProyectoIntegrador.Formularios
             pnlContenido.BackColor = fondo;
             pnlContenido.AutoScroll = true;
 
-            pnlLogin.Size = new Size(420, 470);
+            pnlLogin.Size = new Size(420, 590);
             pnlLogin.BackColor = tarjeta;
 
-            Label icono = new Label();
-            icono.Text = "⌂";
-            icono.Font = new Font("Segoe UI", 40);
-            icono.ForeColor = Color.White;
-            icono.TextAlign = ContentAlignment.MiddleCenter;
-            icono.SetBounds(175, 15, 70, 65);
+            PictureBox logoMishin = new PictureBox();
+            logoMishin.Image = global::ProyectoIntegrador.Properties.Resources.LogoMishin;
+            logoMishin.SizeMode = PictureBoxSizeMode.Zoom;
+            logoMishin.BackColor = tarjeta;
+            logoMishin.SetBounds(130, 12, 160, 150);
+            logoMishin.TabStop = false;
 
             lblTitulo.AutoSize = false;
             lblTitulo.Text = "Iniciar sesión";
@@ -108,28 +135,28 @@ namespace ProyectoIntegrador.Formularios
                 "Segoe UI", 25, FontStyle.Bold);
             lblTitulo.ForeColor = Color.White;
             lblTitulo.TextAlign = ContentAlignment.MiddleCenter;
-            lblTitulo.SetBounds(20, 85, 380, 45);
+            lblTitulo.SetBounds(20, 168, 380, 45);
 
             Label subtitulo = new Label();
             subtitulo.Text = "Acceso al sistema administrativo";
             subtitulo.Font = new Font("Segoe UI", 10);
             subtitulo.ForeColor = textoSecundario;
             subtitulo.TextAlign = ContentAlignment.MiddleCenter;
-            subtitulo.SetBounds(20, 132, 380, 25);
+            subtitulo.SetBounds(20, 215, 380, 25);
 
             Panel linea = new Panel();
             linea.BackColor = amarillo;
-            linea.SetBounds(185, 168, 50, 3);
+            linea.SetBounds(185, 249, 50, 3);
 
             lblUsuario.AutoSize = false;
             lblUsuario.Text = "Usuario";
             lblUsuario.Font = new Font("Segoe UI", 11);
             lblUsuario.ForeColor = Color.White;
-            lblUsuario.SetBounds(35, 190, 350, 25);
+            lblUsuario.SetBounds(35, 268, 350, 25);
 
             Panel campoUsuario = new Panel();
             campoUsuario.BackColor = fondo;
-            campoUsuario.SetBounds(35, 220, 350, 42);
+            campoUsuario.SetBounds(35, 298, 350, 42);
 
             txtUsuario.BorderStyle = BorderStyle.None;
             txtUsuario.BackColor = fondo;
@@ -143,11 +170,11 @@ namespace ProyectoIntegrador.Formularios
             lblContrasena.Text = "Contraseña";
             lblContrasena.Font = new Font("Segoe UI", 11);
             lblContrasena.ForeColor = Color.White;
-            lblContrasena.SetBounds(35, 275, 350, 25);
+            lblContrasena.SetBounds(35, 353, 350, 25);
 
             Panel campoContrasena = new Panel();
             campoContrasena.BackColor = fondo;
-            campoContrasena.SetBounds(35, 305, 350, 42);
+            campoContrasena.SetBounds(35, 383, 350, 42);
 
             txtContrasena.BorderStyle = BorderStyle.None;
             txtContrasena.BackColor = fondo;
@@ -197,7 +224,37 @@ namespace ProyectoIntegrador.Formularios
                 Color.FromArgb(245, 215, 120);
 
             btnIngresar.Cursor = Cursors.Hand;
-            btnIngresar.SetBounds(35, 370, 350, 45);
+            btnIngresar.SetBounds(35, 448, 350, 45);
+
+            LinkLabel enlaceRecuperar = new LinkLabel
+            {
+                Text = "¿Olvidaste tu contraseña?",
+                LinkColor = amarillo,
+                ActiveLinkColor = Color.White,
+                VisitedLinkColor = amarillo,
+                Font = new Font("Segoe UI", 10),
+                TextAlign = ContentAlignment.MiddleCenter,
+                Bounds = new Rectangle(20, 540, 380, 30),
+                AutoSize = false,
+                BackColor = Color.Transparent,
+                TabIndex = 3
+            };
+
+            enlaceRecuperar.LinkClicked += (s, e) =>
+            {
+                using (FormRecuperarContrasena formulario =
+                    new FormRecuperarContrasena(txtUsuario.Text.Trim()))
+                {
+                    if (formulario.ShowDialog(this) == DialogResult.OK)
+                    {
+                        txtContrasena.Clear();
+                        ActualizarBloqueo();
+                        txtContrasena.Focus();
+                    }
+                }
+            };
+
+            pnlLogin.Controls.Add(enlaceRecuperar);
 
             Label seguridad = new Label();
             seguridad.Text =
@@ -206,9 +263,9 @@ namespace ProyectoIntegrador.Formularios
             seguridad.Font = new Font("Segoe UI", 9);
             seguridad.ForeColor = textoSecundario;
             seguridad.TextAlign = ContentAlignment.MiddleCenter;
-            seguridad.SetBounds(20, 430, 380, 25);
+            seguridad.SetBounds(20, 505, 380, 25);
 
-            pnlLogin.Controls.Add(icono);
+            pnlLogin.Controls.Add(logoMishin);
             pnlLogin.Controls.Add(lblTitulo);
             pnlLogin.Controls.Add(subtitulo);
             pnlLogin.Controls.Add(linea);
@@ -217,7 +274,8 @@ namespace ProyectoIntegrador.Formularios
             pnlLogin.Controls.Add(lblContrasena);
             pnlLogin.Controls.Add(campoContrasena);
             pnlLogin.Controls.Add(btnIngresar);
-            pnlLogin.Controls.Add(seguridad);
+            enlaceRecuperar.BringToFront();
+
 
             campoUsuario.TabIndex = 0;
             campoContrasena.TabIndex = 1;
@@ -249,6 +307,55 @@ namespace ProyectoIntegrador.Formularios
             CentrarLogin();
         }
 
+        private void ActualizarBloqueo()
+        {
+            try
+            {
+                int segundos = autenticacion.ObtenerSegundosBloqueo(
+                    txtUsuario.Text.Trim());
+
+                if (segundos > 0)
+                {
+                    btnIngresar.Enabled = false;
+                    btnIngresar.BackColor = Color.FromArgb(65, 80, 110);
+                    btnIngresar.ForeColor = Color.White;
+
+                    btnIngresar.Text = $"Bloqueado - {segundos}s";
+
+                    lblEstadoAcceso.Text =
+                        "Demasiados intentos fallidos";
+
+                    lblEstadoAcceso.ForeColor = Color.LightCoral;
+
+                    temporizadorBloqueo.Start();
+                }
+                else
+                {
+                    temporizadorBloqueo.Stop();
+
+                    btnIngresar.Enabled = true;
+                    btnIngresar.BackColor = amarillo;
+                    btnIngresar.ForeColor = fondo;
+                    btnIngresar.Text = "Iniciar sesión  →";
+
+                    lblEstadoAcceso.Text =
+                        "Acceso exclusivo para personal autorizado";
+
+                    lblEstadoAcceso.ForeColor = textoSecundario;
+                }
+            }
+            catch
+            {
+                temporizadorBloqueo.Stop();
+
+                btnIngresar.Enabled = false;
+
+                lblEstadoAcceso.Text =
+                    "Error en el archivo de credenciales";
+
+                lblEstadoAcceso.ForeColor = Color.LightCoral;
+            }
+        }
         private void CentrarLogin()
         {
             pnlLogin.Location = new Point(
@@ -322,7 +429,7 @@ namespace ProyectoIntegrador.Formularios
             OcultarContrasena();
 
             if (string.IsNullOrWhiteSpace(usuario) ||
-                string.IsNullOrWhiteSpace(contrasena))
+                string.IsNullOrEmpty(contrasena))
             {
                 MessageBox.Show(
                     "Por favor, completa todos los campos.",
@@ -333,48 +440,75 @@ namespace ProyectoIntegrador.Formularios
                 return;
             }
 
-            Autenticacion autenticacion = new Autenticacion();
-
-            if (autenticacion.ValidarUsuario(usuario, contrasena))
+            try
             {
-                FrmMenuPrincipal menuPrincipal =
-                    new FrmMenuPrincipal();
-
-                menuPrincipal.FormClosed += (s, args) =>
+                if (autenticacion.ObtenerSegundosBloqueo(usuario) > 0)
                 {
-                    if (menuPrincipal.SesionCerrada)
+                    ActualizarBloqueo();
+                    return;
+                }
+
+                if (autenticacion.ValidarUsuario(usuario, contrasena))
+                {
+                    temporizadorBloqueo.Stop();
+
+                    FrmMenuPrincipal menuPrincipal =
+     new FrmMenuPrincipal(usuario);
+
+                    menuPrincipal.FormClosed += (s, args) =>
                     {
-                        txtUsuario.Clear();
-                        txtContrasena.Clear();
+                        if (menuPrincipal.SesionCerrada)
+                        {
+                            txtUsuario.Clear();
+                            txtContrasena.Clear();
 
-                        OcultarContrasena();
+                            OcultarContrasena();
 
-                        Show();
-                        Activate();
-                        txtUsuario.Focus();
-                    }
-                    else
+                            Show();
+                            Activate();
+
+                            ActualizarBloqueo();
+
+                            txtUsuario.Focus();
+                        }
+                        else
+                        {
+                            Close();
+                        }
+                    };
+
+                    txtContrasena.Clear();
+
+                    menuPrincipal.Show();
+                    Hide();
+                }
+                else
+                {
+                    txtContrasena.Clear();
+
+                    ActualizarBloqueo();
+
+                    if (btnIngresar.Enabled)
                     {
-                        Close();
+                        lblEstadoAcceso.Text =
+                            "Usuario o contraseña incorrectos";
+
+                        lblEstadoAcceso.ForeColor = Color.LightCoral;
+
+                        txtContrasena.Focus();
                     }
-                };
-
-                txtContrasena.Clear();
-
-                menuPrincipal.Show();
-                Hide();
+                }
             }
-            else
+            catch
             {
                 MessageBox.Show(
-                    "Usuario o contraseña incorrectos.",
-                    "Error de acceso",
+                    "No se pudieron verificar las credenciales.",
+                    "Error de autenticación",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
 
-                txtContrasena.Clear();
-                txtContrasena.Focus();
+                ActualizarBloqueo();
             }
         }
     }
-}
+    }

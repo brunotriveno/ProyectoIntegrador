@@ -3,102 +3,127 @@
 using ProyectoIntegrador.Formularios;
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using System.Data;
 using System.Linq;
+using System.Collections.Generic;
+using Microsoft.Data.SqlClient;
+using ProyectoIntegrador.Servicios;
 using System.Windows.Forms;
 
 namespace ProyectoIntegrador.CentroDeAdopcion
 {
     public partial class FormCentroAdopciones : Form
     {
+        private readonly Dictionary<string, Label> etiquetasEstado = new Dictionary<string, Label>();
+
         public FormCentroAdopciones()
         {
             InitializeComponent();
 
             ConstruirInterfaz();
+            Shown += (sender, e) => { CargarNuevosGatos(); ActualizarEstados(); };
         }
+
 
 
         private void ConstruirInterfaz()
         {
-            this.Controls.Clear();
+            SuspendLayout();
 
-            this.Text = "Centro de Adopciones - Mishin";
-            this.Size = new Size(1184, 711);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.BackColor = Color.FromArgb(1, 7, 54);
-            this.Font = new Font("Segoe UI", 10);
+            Text = "HOMESAFE - Centro de Adopciones";
+            MinimumSize = new Size(850, 600);
+            WindowState = FormWindowState.Maximized;
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = Color.FromArgb(18, 35, 82);
+            Font = new Font("Segoe UI", 10);
+            DoubleBuffered = true;
 
-            // ENCABEZADO
             Panel encabezado = new Panel();
             encabezado.Dock = DockStyle.Top;
-            encabezado.Height = 120;
-            encabezado.BackColor = Color.FromArgb(1, 7, 54);
+            encabezado.Height = 100;
+            encabezado.BackColor = Color.FromArgb(12, 25, 58);
 
             Label titulo = new Label();
             titulo.Text = "Centro de Adopciones";
             titulo.Font = new Font("Segoe UI", 25, FontStyle.Bold);
             titulo.ForeColor = Color.White;
             titulo.AutoSize = true;
-            titulo.Location = new Point(35, 20);
+            titulo.Location = new Point(30, 12);
 
             Label subtitulo = new Label();
             subtitulo.Text = "Encuentra a tu nuevo compañero de vida";
-            subtitulo.Font = new Font("Segoe UI", 11);
-            subtitulo.ForeColor = Color.LightGray;
+            subtitulo.ForeColor = Color.Gainsboro;
             subtitulo.AutoSize = true;
-            subtitulo.Location = new Point(40, 75);
+            subtitulo.Location = new Point(35, 60);
 
             Button volver = new Button();
-            volver.Text = "Volver al inicio";
-            volver.Size = new Size(145, 40);
-            volver.Location = new Point(990, 38);
-            volver.BackColor = Color.White;
-            volver.ForeColor = Color.FromArgb(1, 7, 54);
+            volver.Text = "← Volver al inicio";
+            volver.Dock = DockStyle.Right;
+            volver.Width = 180;
+            volver.BackColor = Color.FromArgb(12, 25, 58);
+            volver.ForeColor = Color.White;
             volver.FlatStyle = FlatStyle.Flat;
+            volver.FlatAppearance.BorderSize = 0;
             volver.Cursor = Cursors.Hand;
-            volver.Click += (sender, e) => VolverAlInicio();
+            volver.Click += (sender, e) => Close();
 
             encabezado.Controls.Add(titulo);
             encabezado.Controls.Add(subtitulo);
             encabezado.Controls.Add(volver);
 
-            this.Controls.Add(encabezado);
+            Panel administracion = new Panel();
+            administracion.Dock = DockStyle.Top;
+            administracion.Height = 65;
+            administracion.Padding = new Padding(20, 12, 20, 12);
+            administracion.BackColor = Color.FromArgb(18, 35, 82);
 
-            // CONTENEDOR DEL CATÁLOGO
-            FlowLayoutPanel catalogo = new FlowLayoutPanel();
-            catalogo.Name = "flpCatalogo";
-            catalogo.Location = new Point(25, 185);
-            catalogo.Size = new Size(1115, 455);
-            catalogo.BackColor = Color.FromArgb(1, 7, 54);
-            catalogo.AutoScroll = true;
-            catalogo.WrapContents = true;
-            catalogo.FlowDirection = FlowDirection.LeftToRight;
-            catalogo.Padding = new Padding(10);
-
-            this.Controls.Add(catalogo);
-
-
-            // BOTONES DE ADMINISTRACIÓN
             Button btnAgregar = new Button();
             btnAgregar.Text = "+ Añadir gato";
-            btnAgregar.Size = new Size(140, 38);
-            btnAgregar.Location = new Point(790, 135);
-            btnAgregar.BackColor = Color.White;
-            btnAgregar.ForeColor = Color.FromArgb(1, 7, 54);
+            btnAgregar.Dock = DockStyle.Right;
+            btnAgregar.Width = 150;
+            btnAgregar.BackColor = Color.FromArgb(233, 198, 92);
+            btnAgregar.ForeColor = Color.FromArgb(12, 25, 58);
             btnAgregar.FlatStyle = FlatStyle.Flat;
+            btnAgregar.FlatAppearance.BorderSize = 0;
             btnAgregar.Cursor = Cursors.Hand;
+            btnAgregar.Click += (sender, e) => AgregarGato();
 
             Button btnQuitar = new Button();
             btnQuitar.Text = "- Quitar gato";
-            btnQuitar.Size = new Size(140, 38);
-            btnQuitar.Location = new Point(945, 135);
+            btnQuitar.Dock = DockStyle.Right;
+            btnQuitar.Width = 150;
             btnQuitar.BackColor = Color.FromArgb(170, 45, 55);
             btnQuitar.ForeColor = Color.White;
             btnQuitar.FlatStyle = FlatStyle.Flat;
+            btnQuitar.FlatAppearance.BorderSize = 0;
             btnQuitar.Cursor = Cursors.Hand;
+            btnQuitar.Click += (sender, e) => QuitarGato();
 
-            this.Controls.Add(btnAgregar);
-            this.Controls.Add(btnQuitar);
+            Panel espacio = new Panel();
+            espacio.Dock = DockStyle.Right;
+            espacio.Width = 12;
+
+            administracion.Controls.Add(btnAgregar);
+            administracion.Controls.Add(espacio);
+            administracion.Controls.Add(btnQuitar);
+
+            FlowLayoutPanel catalogo = new FlowLayoutPanel();
+            catalogo.Name = "flpCatalogo";
+            catalogo.Dock = DockStyle.Fill;
+            catalogo.BackColor = Color.FromArgb(18, 35, 82);
+            catalogo.AutoScroll = true;
+            catalogo.WrapContents = true;
+            catalogo.FlowDirection = FlowDirection.LeftToRight;
+            catalogo.Padding = new Padding(20);
+
+            Controls.Add(catalogo);
+            Controls.Add(administracion);
+            Controls.Add(encabezado);
+
+            catalogo.SuspendLayout();
+
 
 
             // CREAR TARJETAS DE GATITOS
@@ -346,9 +371,13 @@ namespace ProyectoIntegrador.CentroDeAdopcion
                 "Información sobre su nombre, historia y características pendiente de identificar."
             );
 
+            catalogo.ResumeLayout(true);
+            ResumeLayout(true);
+
 
 
         }
+
 
         private void CrearTarjeta(
             string nombre,
@@ -358,9 +387,8 @@ namespace ProyectoIntegrador.CentroDeAdopcion
             string edad,
             string esterilizacion,
             string descripcion)
-
         {
-            FlowLayoutPanel catalogo = this.Controls
+            FlowLayoutPanel catalogo = Controls
                 .Find("flpCatalogo", true)
                 .FirstOrDefault() as FlowLayoutPanel;
 
@@ -368,53 +396,73 @@ namespace ProyectoIntegrador.CentroDeAdopcion
                 return;
 
             Panel tarjeta = new Panel();
-            tarjeta.Size = new Size(245, 300);
-            tarjeta.BackColor = Color.White;
+            tarjeta.Size = new Size(245, 340);
+            tarjeta.BackColor = Color.FromArgb(27, 48, 96);
             tarjeta.Margin = new Padding(12);
 
             PictureBox foto = new PictureBox();
             foto.Size = new Size(215, 165);
-            foto.Location = new Point(15, 12);
+            foto.Location = new Point(15, 15);
             foto.SizeMode = PictureBoxSizeMode.Zoom;
-            foto.Image = fotografia;
+
+            if (fotografia != null)
+            {
+                Bitmap miniatura = CrearMiniatura(fotografia, 430, 330);
+                foto.Image = miniatura;
+
+                foto.Disposed += (sender, e) =>
+                {
+                    miniatura.Dispose();
+                };
+            }
 
             Label lblNombre = new Label();
             lblNombre.Text = nombre;
             lblNombre.Font = new Font("Segoe UI", 13, FontStyle.Bold);
-            lblNombre.ForeColor = Color.FromArgb(1, 7, 54);
-            lblNombre.Location = new Point(15, 185);
-            lblNombre.AutoSize = true;
+            lblNombre.ForeColor = Color.White;
+            lblNombre.Location = new Point(15, 190);
+            lblNombre.Size = new Size(215, 35);
+            lblNombre.AutoEllipsis = true;
 
             Label lblCodigo = new Label();
             lblCodigo.Text = codigo;
-            lblCodigo.Font = new Font("Segoe UI", 9);
-            lblCodigo.ForeColor = Color.Gray;
-            lblCodigo.Location = new Point(15, 215);
+            lblCodigo.Font = new Font("Segoe UI", 10);
+            lblCodigo.ForeColor = Color.FromArgb(190, 203, 225);
+            lblCodigo.Location = new Point(15, 225);
             lblCodigo.AutoSize = true;
 
+            Label lblEstado = new Label();
+            lblEstado.Text = "Consultando estado...";
+            lblEstado.Font = new Font("Segoe UI", 10, FontStyle.Bold);
+            lblEstado.ForeColor = Color.Gainsboro;
+            lblEstado.SetBounds(15, 252, 215, 25);
+            etiquetasEstado.Add(codigo, lblEstado);
+            tarjeta.Controls.Add(lblEstado);
+
             Button btnDetalles = new Button();
-            btnDetalles.Text = "Ver detalles";
-            btnDetalles.Size = new Size(110, 35);
-            btnDetalles.Location = new Point(15, 250);
-            btnDetalles.BackColor = Color.FromArgb(1, 7, 54);
+            btnDetalles.Text = "Ver detalles  →";
+            btnDetalles.Size = new Size(215, 38);
+            btnDetalles.Location = new Point(15, 290);
+            btnDetalles.BackColor = Color.FromArgb(18, 35, 82);
             btnDetalles.ForeColor = Color.White;
             btnDetalles.FlatStyle = FlatStyle.Flat;
-
+            btnDetalles.FlatAppearance.BorderSize = 0;
             btnDetalles.Cursor = Cursors.Hand;
 
             btnDetalles.Click += (sender, e) =>
             {
-                FormDetallesGato detalles = new FormDetallesGato(
+                using (FormDetallesGato detalles = new FormDetallesGato(
                     nombre,
                     codigo,
                     fotografia,
                     sexo,
                     edad,
                     esterilizacion,
-                    descripcion
-                );
-
-                detalles.ShowDialog();
+                    descripcion))
+                {
+                    detalles.ShowDialog(this);
+                }
+                ActualizarEstados();
             };
 
             tarjeta.Controls.Add(foto);
@@ -424,6 +472,396 @@ namespace ProyectoIntegrador.CentroDeAdopcion
 
             catalogo.Controls.Add(tarjeta);
         }
+
+
+        private string CarpetaFotos => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "HOMESAFE", "Fotografias");
+
+        private void CargarNuevosGatos()
+        {
+            try
+            {
+                using var conexion = Conexion.ObtenerConexion();
+                conexion.Open();
+                using var comando = new SqlCommand(@"SELECT codigo_gato, nombre, edad, sexo, esterilizado
+                    FROM dbo.GATOS ORDER BY id_gato", conexion);
+                using var lector = comando.ExecuteReader();
+                while (lector.Read())
+                {
+                    string codigo = lector.GetString(0).Trim();
+                    if (etiquetasEstado.ContainsKey(codigo)) continue;
+                    string ruta = Path.Combine(CarpetaFotos, codigo + ".jpg");
+                    Bitmap imagen = new Bitmap(320, 240);
+                    using (Graphics g = Graphics.FromImage(imagen))
+                    {
+                        g.Clear(Color.Gainsboro);
+                        g.DrawString("Sin fotografía", SystemFonts.DefaultFont, Brushes.DimGray, 95, 110);
+                    }
+                    if (File.Exists(ruta))
+                    {
+                        try
+                        {
+                            using var original = Image.FromFile(ruta);
+                            var copia = new Bitmap(original);
+                            imagen.Dispose();
+                            imagen = copia;
+                        }
+                        catch (Exception) { }
+                    }
+                    CrearTarjeta(lector.GetString(1), codigo, imagen,
+                        lector.IsDBNull(3) ? "Por confirmar" : lector.GetString(3),
+                        lector.IsDBNull(2) ? "Por confirmar" : lector.GetInt32(2) + " años",
+                        lector.IsDBNull(4) ? "Por confirmar" : lector.GetBoolean(4) ? "Sí" : "No",
+                        "Información adicional pendiente de completar.");
+                    etiquetasEstado[codigo].Parent.Disposed += (sender, e) => imagen.Dispose();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "No se pudieron cargar los gatos: " + ex.Message);
+            }
+        }
+
+        private void AgregarGato()
+        {
+            using var ventana = new Form();
+            ventana.Text = "HOMESAFE - Añadir gato";
+            ventana.ClientSize = new Size(520, 460);
+            ventana.StartPosition = FormStartPosition.CenterParent;
+            ventana.FormBorderStyle = FormBorderStyle.FixedDialog;
+            ventana.MaximizeBox = false;
+            ventana.MinimizeBox = false;
+            ventana.BackColor = Color.FromArgb(18, 35, 82);
+            ventana.ForeColor = Color.White;
+            ventana.Font = new Font("Segoe UI", 10);
+            var nombre = new TextBox { MaxLength = 100 };
+            var edad = new TextBox { MaxLength = 2 };
+            var sexo = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            var vacuna = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            var esteril = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            sexo.Items.AddRange(new object[] { "Por confirmar", "Macho", "Hembra" });
+            vacuna.Items.AddRange(new object[] { "Por confirmar", "Sí", "No" });
+            esteril.Items.AddRange(new object[] { "Por confirmar", "Sí", "No" });
+            sexo.SelectedIndex = vacuna.SelectedIndex = esteril.SelectedIndex = 0;
+            void Campo(string texto, Control control, int y)
+            {
+                ventana.Controls.Add(new Label { Text = texto, Location = new Point(20, y), AutoSize = true });
+                control.SetBounds(20, y + 23, 230, 30);
+                ventana.Controls.Add(control);
+            }
+            Campo("Nombre *", nombre, 20);
+            Campo("Edad en años (opcional)", edad, 85);
+            Campo("Sexo", sexo, 150);
+            Campo("Vacunado", vacuna, 215);
+            Campo("Esterilizado", esteril, 280);
+            using var vista = new PictureBox { SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.White };
+            vista.SetBounds(275, 25, 225, 235);
+            ventana.Controls.Add(vista);
+            Bitmap? foto = null;
+            var elegir = new Button { Text = "Seleccionar fotografía", ForeColor = Color.Black };
+            elegir.SetBounds(275, 275, 225, 40);
+            ventana.Controls.Add(elegir);
+            elegir.Click += (sender, e) =>
+            {
+                using var dialogo = new OpenFileDialog { Filter = "Imágenes|*.jpg;*.jpeg;*.png" };
+                if (dialogo.ShowDialog(ventana) != DialogResult.OK) return;
+                try
+                {
+                    if (new FileInfo(dialogo.FileName).Length > 20 * 1024 * 1024)
+                        throw new Exception("Seleccione una imagen de hasta 20 MB.");
+                    using var original = Image.FromFile(dialogo.FileName);
+                    if ((long)original.Width * original.Height > 60000000)
+                        throw new Exception("La imagen supera los 60 megapíxeles.");
+                    var nueva = CrearMiniatura(original, 800, 800);
+                    vista.Image = null;
+                    foto?.Dispose();
+                    foto = nueva;
+                    vista.Image = foto;
+                }
+                catch (Exception ex) { MessageBox.Show(ventana, ex.Message); }
+            };
+            var guardar = new Button { Text = "Registrar gato", BackColor = Color.FromArgb(233, 198, 92), ForeColor = Color.Black };
+            guardar.SetBounds(275, 380, 225, 45);
+            ventana.Controls.Add(guardar);
+            guardar.Click += (sender, e) =>
+            {
+                int anios = 0;
+                if (string.IsNullOrWhiteSpace(nombre.Text) || foto == null ||
+                    (edad.Text.Trim() != "" && (!int.TryParse(edad.Text, out anios) || anios < 0 || anios > 35)))
+                {
+                    MessageBox.Show(ventana, "Ingrese nombre, fotografía y una edad válida (0 a 35 años) o déjela vacía.");
+                    return;
+                }
+                string? ruta = null;
+                bool archivoCreado = false;
+                bool confirmado = false;
+                try
+                {
+                    Directory.CreateDirectory(CarpetaFotos);
+                    using var conexion = Conexion.ObtenerConexion();
+                    conexion.Open();
+                    using var transaccion = conexion.BeginTransaction(IsolationLevel.Serializable);
+                    using var siguiente = new SqlCommand(@"SELECT CASE WHEN ISNULL(MAX(TRY_CONVERT(int, SUBSTRING(codigo_gato,4,17))),0) > IDENT_CURRENT('dbo.GATOS') THEN ISNULL(MAX(TRY_CONVERT(int, SUBSTRING(codigo_gato,4,17))),0)+1 ELSE CONVERT(int, IDENT_CURRENT('dbo.GATOS'))+1 END
+                        FROM dbo.GATOS WITH (UPDLOCK,HOLDLOCK) WHERE codigo_gato LIKE 'GAT%'", conexion, transaccion);
+                    int numero = Math.Max(25, Convert.ToInt32(siguiente.ExecuteScalar()));
+                    string codigo;
+                    do { codigo = "GAT" + numero.ToString("D3"); numero++; ruta = Path.Combine(CarpetaFotos, codigo + ".jpg"); }
+                    while (File.Exists(ruta));
+                    using var comando = new SqlCommand(@"INSERT INTO dbo.GATOS
+                        (codigo_gato,nombre,edad,sexo,vacunado,esterilizado,fecha_ingreso,id_albergue,estado_adopcion)
+                        VALUES (@codigo,@nombre,@edad,@sexo,@vacuna,@esteril,CAST(GETDATE() AS date),1,'Disponible')", conexion, transaccion);
+                    comando.Parameters.Add("@codigo", SqlDbType.VarChar, 20).Value = codigo;
+                    comando.Parameters.Add("@nombre", SqlDbType.VarChar, 100).Value = nombre.Text.Trim();
+                    comando.Parameters.Add("@edad", SqlDbType.Int).Value = edad.Text.Trim() == "" ? (object)DBNull.Value : anios;
+                    comando.Parameters.Add("@sexo", SqlDbType.VarChar, 20).Value = sexo.SelectedIndex == 0 ? (object)DBNull.Value : sexo.Text;
+                    comando.Parameters.Add("@vacuna", SqlDbType.Bit).Value = vacuna.SelectedIndex == 0 ? (object)DBNull.Value : vacuna.SelectedIndex == 1;
+                    comando.Parameters.Add("@esteril", SqlDbType.Bit).Value = esteril.SelectedIndex == 0 ? (object)DBNull.Value : esteril.SelectedIndex == 1;
+                    comando.ExecuteNonQuery();
+                    var codec = ImageCodecInfo.GetImageEncoders().First(x => x.FormatID == ImageFormat.Jpeg.Guid);
+                    using var parametros = new EncoderParameters(1);
+                    parametros.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 85L);
+                    using (var archivo = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write))
+                    {
+                        archivoCreado = true;
+                        foto.Save(archivo, codec, parametros);
+                    }
+                    transaccion.Commit();
+                    confirmado = true;
+                    ventana.DialogResult = DialogResult.OK;
+                }
+                catch (Exception ex)
+                {
+                    if (!confirmado && archivoCreado && ruta != null)
+                    {
+                        try { File.Delete(ruta); } catch (Exception) { }
+                    }
+                    MessageBox.Show(ventana, "No se pudo registrar: " + ex.Message);
+                }
+            };
+            try
+            {
+                if (ventana.ShowDialog(this) == DialogResult.OK)
+                {
+                    CargarNuevosGatos();
+                    ActualizarEstados();
+                    MessageBox.Show(this, "Gato registrado correctamente.");
+                }
+            }
+            finally { vista.Image = null; foto?.Dispose(); }
+        }
+
+        private void RetirarTarjeta(string codigo)
+        {
+            if (!etiquetasEstado.TryGetValue(codigo, out var etiqueta)) return;
+            Control? tarjeta = etiqueta.Parent;
+            etiquetasEstado.Remove(codigo);
+            if (tarjeta != null)
+            {
+                tarjeta.Parent?.Controls.Remove(tarjeta);
+                tarjeta.Dispose();
+            }
+        }
+
+        private void QuitarGato()
+        {
+            try
+            {
+                var tabla = new DataTable();
+                using (var conexion = Conexion.ObtenerConexion())
+                {
+                    conexion.Open();
+                    using var comando = new SqlCommand(@"SELECT id_gato, codigo_gato, nombre, estado_adopcion
+                        FROM dbo.GATOS ORDER BY codigo_gato", conexion);
+                    using var lector = comando.ExecuteReader();
+                    tabla.Load(lector);
+                }
+                using var ventana = new Form
+                {
+                    Text = "HOMESAFE - Quitar gato",
+                    ClientSize = new Size(700, 460),
+                    StartPosition = FormStartPosition.CenterParent,
+                    FormBorderStyle = FormBorderStyle.FixedDialog,
+                    MaximizeBox = false,
+                    MinimizeBox = false,
+                    BackColor = Color.FromArgb(18, 35, 82),
+                    ForeColor = Color.White
+                };
+                var buscar = new TextBox { PlaceholderText = "Buscar por nombre o código" };
+                buscar.SetBounds(20, 20, 660, 30);
+                var lista = new DataGridView
+                {
+                    ReadOnly = true,
+                    AllowUserToAddRows = false,
+                    AllowUserToDeleteRows = false,
+                    MultiSelect = false,
+                    SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                    AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                    AutoGenerateColumns = false
+                };
+                lista.SetBounds(20, 65, 660, 320);
+                lista.ForeColor = Color.Black;
+                lista.DefaultCellStyle.ForeColor = Color.Black;
+                lista.DefaultCellStyle.BackColor = Color.White;
+                lista.DefaultCellStyle.SelectionForeColor = Color.White;
+                lista.DefaultCellStyle.SelectionBackColor = Color.FromArgb(36, 61, 115);
+                lista.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(240, 244, 250);
+                lista.AlternatingRowsDefaultCellStyle.ForeColor = Color.Black;
+                lista.EnableHeadersVisualStyles = false;
+                lista.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(27, 48, 96);
+                lista.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+                lista.Columns.Add(new DataGridViewTextBoxColumn { Name = "id_gato", DataPropertyName = "id_gato", Visible = false });
+                lista.Columns.Add(new DataGridViewTextBoxColumn { Name = "codigo_gato", DataPropertyName = "codigo_gato", HeaderText = "Código" });
+                lista.Columns.Add(new DataGridViewTextBoxColumn { Name = "nombre", DataPropertyName = "nombre", HeaderText = "Nombre" });
+                lista.Columns.Add(new DataGridViewTextBoxColumn { Name = "estado_adopcion", DataPropertyName = "estado_adopcion", HeaderText = "Estado" });
+                ventana.Controls.Add(lista);
+                lista.DataSource = tabla.DefaultView;
+                ventana.ShowInTaskbar = true;
+                ventana.Shown += (sender, e) => ventana.Activate();
+                buscar.TextChanged += (sender, e) =>
+                {
+                    string filtro = buscar.Text.Trim().Replace("'", "''");
+                    filtro = string.Concat(filtro.Select(c => c == '[' ? "[[]" : c == ']' ? "[]]" : c == '%' ? "[%]" : c == '*' ? "[*]" : c.ToString()));
+                    tabla.DefaultView.RowFilter = "nombre LIKE '%" + filtro + "%' OR codigo_gato LIKE '%" + filtro + "%'";
+                };
+                var quitar = new Button { Text = "Eliminar gato", BackColor = Color.FromArgb(170, 45, 55), ForeColor = Color.White, FlatStyle = FlatStyle.Flat };
+                quitar.SetBounds(490, 400, 190, 40);
+                ventana.Controls.AddRange(new Control[] { buscar, quitar });
+                quitar.Click += (sender, e) =>
+                {
+                    if (lista.SelectedRows.Count != 1) return;
+                    var fila = lista.SelectedRows[0];
+                    int id = Convert.ToInt32(fila.Cells["id_gato"].Value);
+                    string codigo = Convert.ToString(fila.Cells["codigo_gato"].Value) ?? "";
+                    string nombre = Convert.ToString(fila.Cells["nombre"].Value) ?? "";
+                    if (MessageBox.Show(ventana, "¿Eliminar definitivamente a " + nombre + " (" + codigo + ")?", "Confirmar eliminación", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                    try
+                    {
+                        using var conexion = Conexion.ObtenerConexion();
+                        conexion.Open();
+                        using var transaccion = conexion.BeginTransaction(IsolationLevel.Serializable);
+                        using var comando = new SqlCommand(@"DELETE FROM dbo.GATOS WHERE id_gato = @id AND codigo_gato = @codigo
+                            AND NOT EXISTS (SELECT 1 FROM dbo.SOLICITUD WHERE id_gato = @id)
+                            AND NOT EXISTS (SELECT 1 FROM dbo.ADOPCION WHERE id_gato = @id);
+                            SELECT @@ROWCOUNT;", conexion, transaccion);
+                        comando.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                        comando.Parameters.Add("@codigo", SqlDbType.VarChar, 20).Value = codigo;
+                        if (Convert.ToInt32(comando.ExecuteScalar()) != 1)
+                        {
+                            transaccion.Rollback();
+                            MessageBox.Show(ventana, "No se puede eliminar: el gato tiene historial o ya no existe.");
+                            return;
+                        }
+                        transaccion.Commit();
+                    }
+                    catch (Exception ex) { MessageBox.Show(ventana, "No se pudo eliminar: " + ex.Message); return; }
+                    RetirarTarjeta(codigo);
+                    string aviso = "Gato eliminado correctamente.";
+                    try
+                    {
+                        if (codigo.StartsWith("GAT", StringComparison.Ordinal) && int.TryParse(codigo.Substring(3), out _))
+                            File.Delete(Path.Combine(CarpetaFotos, codigo + ".jpg"));
+                    }
+                    catch (Exception) { aviso += " No se pudo retirar la fotografía local."; }
+                    MessageBox.Show(ventana, aviso);
+                    ventana.DialogResult = DialogResult.OK;
+                };
+                ventana.ShowDialog(this);
+            }
+            catch (Exception ex) { MessageBox.Show(this, "No se pudo abrir la lista: " + ex.Message); }
+            finally
+            {
+                if (!IsDisposed && !Disposing)
+                {
+                    Show();
+                    Activate();
+                }
+            }
+        }
+
+        private void ActualizarEstados()
+        {
+            foreach (Label etiqueta in etiquetasEstado.Values)
+            {
+                etiqueta.Text = "Estado no confirmado";
+                etiqueta.ForeColor = Color.Gainsboro;
+            }
+
+            try
+            {
+                using (SqlConnection conexion = Conexion.ObtenerConexion())
+                {
+                    conexion.Open();
+                    using (SqlCommand comando = new SqlCommand(
+                        "SELECT codigo_gato, estado_adopcion FROM dbo.GATOS", conexion))
+                    using (SqlDataReader lector = comando.ExecuteReader())
+                    {
+                        var existentes = new HashSet<string>();
+                        while (lector.Read())
+                        {
+                            string codigo = lector.GetString(0).Trim();
+                            existentes.Add(codigo);
+                            string estado = lector.GetString(1).Trim();
+                            if (!etiquetasEstado.TryGetValue(codigo, out var etiqueta))
+                                continue;
+
+                            etiqueta.Text = estado;
+                            switch (estado)
+                            {
+                                case "Disponible":
+                                    etiqueta.ForeColor = Color.FromArgb(108, 221, 160);
+                                    break;
+                                case "En proceso":
+                                    etiqueta.ForeColor = Color.FromArgb(233, 198, 92);
+                                    break;
+                                default:
+                                    etiqueta.ForeColor = Color.FromArgb(190, 203, 225);
+                                    break;
+                            }
+                        }
+                        foreach (string codigo in etiquetasEstado.Keys.ToArray())
+                            if (!existentes.Contains(codigo)) RetirarTarjeta(codigo);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                foreach (Label etiqueta in etiquetasEstado.Values)
+                {
+                    etiqueta.Text = "Estado no confirmado";
+                    etiqueta.ForeColor = Color.Gainsboro;
+                }
+                MessageBox.Show(this, "No se pudieron consultar los estados: " + ex.Message,
+                    "Centro de adopciones", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
+        }
+
+        private Bitmap CrearMiniatura(Image original, int ancho, int alto)
+        {
+            float escala = Math.Min(
+                (float)ancho / original.Width,
+                (float)alto / original.Height
+            );
+
+            escala = Math.Min(escala, 1f);
+
+            int nuevoAncho = Math.Max(1, (int)(original.Width * escala));
+            int nuevoAlto = Math.Max(1, (int)(original.Height * escala));
+
+            Bitmap miniatura = new Bitmap(nuevoAncho, nuevoAlto);
+
+            using (Graphics g = Graphics.FromImage(miniatura))
+            {
+                g.InterpolationMode =
+                    System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+
+                g.DrawImage(original, 0, 0, nuevoAncho, nuevoAlto);
+            }
+
+            return miniatura;
+        }
+
+
 
         private void VolverAlInicio()
         {

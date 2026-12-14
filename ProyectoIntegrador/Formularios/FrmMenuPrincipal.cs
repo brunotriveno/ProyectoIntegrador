@@ -27,6 +27,12 @@ namespace ProyectoIntegrador.Formularios
         private Label lblConexion = new Label();
 
         private Panel linea = new Panel();
+        private readonly string usuarioActual = "";
+
+        public FrmMenuPrincipal(string nombreUsuario) : this()
+        {
+            usuarioActual = nombreUsuario;
+        }
 
         public FrmMenuPrincipal()
         {
@@ -73,7 +79,7 @@ namespace ProyectoIntegrador.Formularios
 
             Panel pnlDerecho = new Panel();
             pnlDerecho.Dock = DockStyle.Right;
-            pnlDerecho.Width = 410;
+            pnlDerecho.Width = 550;
             pnlDerecho.BackColor = encabezado;
 
             lblAlbergue.Dock = DockStyle.None;
@@ -108,7 +114,7 @@ namespace ProyectoIntegrador.Formularios
             btnCerrarSesion.UseVisualStyleBackColor = false;
             btnCerrarSesion.Cursor = Cursors.Hand;
 
-            btnCerrarSesion.Location = new Point(235, 20);
+            btnCerrarSesion.Location = new Point(375, 20);
             btnCerrarSesion.Size = new Size(150, 40);
 
             btnCerrarSesion.Click += (sender, e) =>
@@ -117,6 +123,34 @@ namespace ProyectoIntegrador.Formularios
             };
 
             Redondear(btnCerrarSesion, 8);
+
+            Button btnMiCuenta = new Button();
+
+            btnMiCuenta.Text = "Mi cuenta";
+            btnMiCuenta.Font = new Font("Segoe UI", 11);
+            btnMiCuenta.ForeColor = Color.White;
+            btnMiCuenta.BackColor = encabezado;
+            btnMiCuenta.FlatStyle = FlatStyle.Flat;
+            btnMiCuenta.FlatAppearance.BorderSize = 1;
+
+            btnMiCuenta.FlatAppearance.BorderColor =
+                Color.FromArgb(65, 80, 115);
+
+            btnMiCuenta.FlatAppearance.MouseOverBackColor =
+                tarjetaHover;
+
+            btnMiCuenta.UseVisualStyleBackColor = false;
+            btnMiCuenta.Cursor = Cursors.Hand;
+            btnMiCuenta.SetBounds(235, 20, 125, 40);
+
+            btnMiCuenta.Click += (sender, e) =>
+            {
+                AbrirMiCuenta();
+            };
+
+            Redondear(btnMiCuenta, 8);
+
+            pnlDerecho.Controls.Add(btnMiCuenta);
 
             pnlDerecho.Controls.Add(lblAlbergue);
             pnlDerecho.Controls.Add(separador);
@@ -208,6 +242,30 @@ namespace ProyectoIntegrador.Formularios
 
             ResumeLayout(true);
             DistribuirControles();
+        }
+
+        private void AbrirMiCuenta()
+        {
+            if (string.IsNullOrWhiteSpace(usuarioActual))
+            {
+                MessageBox.Show(
+                    "No existe una sesión válida.",
+                    "HOMESAFE",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+
+                return;
+            }
+
+            using (FormMiCuenta formulario =
+                new FormMiCuenta(usuarioActual))
+            {
+                if (formulario.ShowDialog(this) == DialogResult.OK)
+                {
+                    SesionCerrada = true;
+                    Close();
+                }
+            }
         }
 
         private void CerrarSesion()

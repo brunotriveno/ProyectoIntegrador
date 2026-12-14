@@ -2,11 +2,16 @@
 using System;
 using System.Drawing;
 using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
+using ProyectoIntegrador.Servicios;
 
 namespace ProyectoIntegrador.Formularios
 {
     public partial class FormDetallesGato : Form
     {
+
+        private string codigoGato = "";
+        private string nombreGato = "";
 
         public FormDetallesGato(
             string nombre,
@@ -17,6 +22,9 @@ namespace ProyectoIntegrador.Formularios
             string esterilizacion,
             string descripcion)
         {
+            codigoGato = codigo;
+            nombreGato = nombre;
+
             InitializeComponent();
             ConstruirInterfaz();
 
@@ -31,6 +39,55 @@ namespace ProyectoIntegrador.Formularios
             ((Label)this.Controls.Find("lblDescripcion", true)[0]).Text = descripcion;
         }
 
+        private void ActualizarEstadoAdopcion(Button boton)
+        {
+            boton.Enabled = false;
+
+            try
+            {
+                using (SqlConnection conexion = Conexion.ObtenerConexion())
+                {
+                    conexion.Open();
+
+                    string sql = @"SELECT estado_adopcion
+                           FROM GATOS
+                           WHERE codigo_gato = @codigo";
+
+                    using (SqlCommand comando = new SqlCommand(sql, conexion))
+                    {
+                        comando.Parameters.AddWithValue("@codigo", codigoGato);
+
+                        string estado = Convert.ToString(
+                            comando.ExecuteScalar())?.Trim() ?? "";
+
+                        boton.Enabled = estado == "Disponible" ||
+                                        estado == "En proceso";
+
+                        boton.Text = estado switch
+                        {
+                            "Disponible" => "Solicitar adopción",
+                            "En proceso" => "Solicitar adopción",
+                            "Adoptado" => "Ya adoptado",
+                            _ => "No disponible"
+                        };
+
+                        boton.BackColor = boton.Enabled
+                            ? Color.FromArgb(35, 150, 100)
+                            : Color.Gray;
+
+                        boton.Cursor = boton.Enabled
+                            ? Cursors.Hand
+                            : Cursors.Default;
+                    }
+                }
+            }
+            catch
+            {
+                boton.Enabled = false;
+                boton.Text = "Estado no disponible";
+                boton.BackColor = Color.Gray;
+            }
+        }
 
         private void ConstruirInterfaz()
         {
@@ -192,15 +249,49 @@ namespace ProyectoIntegrador.Formularios
 
             btnSolicitar.Click += (sender, e) =>
             {
-                MessageBox.Show(
-                    "¡Gracias por tu interés! Próximamente podrás completar tu solicitud de adopción.",
-                    "Solicitud de adopción",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information
-                );
+                try
+                {
+                    using (SqlConnection conexion = Conexion.ObtenerConexion())
+                    {
+                        conexion.Open();
+
+                        string consulta = @"SELECT estado_adopcion
+                                FROM GATOS
+                                WHERE codigo_gato = @codigo";
+
+                        using (SqlCommand comando = new SqlCommand(consulta, conexion))
+                        {
+                            comando.Parameters.AddWithValue("@codigo", codigoGato);
+
+                            string estado = Convert.ToString(
+                                comando.ExecuteScalar()) ?? "";
+
+                            if (estado != "Disponible" && estado != "En proceso")
+                            {
+                                MessageBox.Show("Este gato no está disponible para adopción.");
+                                return;
+                            }
+                        }
+                    }
+
+                    using (FrmSolicitudes solicitud =
+                        new FrmSolicitudes(codigoGato, nombreGato))
+                    {
+                        solicitud.ShowDialog(this);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("Error: " + ex.Message);
+                }
             };
 
             this.Controls.Add(btnSolicitar);
+            this.Shown += (sender, e) =>
+    ActualizarEstadoAdopcion(btnSolicitar);
+
+            this.Activated += (sender, e) =>
+                ActualizarEstadoAdopcion(btnSolicitar);
 
         }
     }

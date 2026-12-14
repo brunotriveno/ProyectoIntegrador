@@ -151,6 +151,16 @@ namespace ProyectoIntegrador.Formularios
                         try
                         {
                             string sql = @"
+DECLARE @idAlimento INT;
+
+SELECT @idAlimento = MIN(id_alimento)
+FROM ALIMENTO
+WHERE tipo_alimento = 'Croquetas'
+AND unidad_medida = 'Kg';
+
+IF @idAlimento IS NULL
+    THROW 50001, 'No existe el alimento Croquetas en Kg.', 1;
+
 DECLARE @Movimiento TABLE (
     IdAlmacen INT,
     StockAnterior DECIMAL(12,2),
@@ -175,17 +185,27 @@ AND (
     OR cantidad_kg >= @cantidad
 );
 
-INSERT INTO HISTORIAL_ALMACEN (
-    IdAlmacen,
-    TipoMovimiento,
-    CantidadKg,
-    StockAnterior,
-    StockFinal
+INSERT INTO MOVIMIENTO_INVENTARIO (
+    fecha_hora,
+    tipo_movimiento,
+    cantidad,
+    motivo,
+    id_alimento,
+    id_voluntario,
+    id_donacion,
+    stock_anterior,
+    stock_final
 )
 SELECT
-    IdAlmacen,
+    GETDATE(),
     @tipo,
     @cantidad,
+    CASE WHEN @tipo = 'Entrada'
+         THEN 'Ingreso de croquetas'
+         ELSE 'Retiro de croquetas' END,
+    @idAlimento,
+    NULL,
+    NULL,
     StockAnterior,
     StockFinal
 FROM @Movimiento;
@@ -269,15 +289,19 @@ SELECT COUNT(*) FROM @Movimiento;";
 
                     string sql = @"
 SELECT
-    IdHistorial AS [ID],
-    FechaMovimiento AS [Fecha y hora],
-    TipoMovimiento AS [Movimiento],
-    CantidadKg AS [Cantidad (Kg)],
-    StockAnterior AS [Stock anterior (Kg)],
-    StockFinal AS [Stock final (Kg)]
-FROM HISTORIAL_ALMACEN
-WHERE IdAlmacen = 1
-ORDER BY IdHistorial DESC;";
+    m.id_movimiento AS [ID],
+    m.fecha_hora AS [Fecha y hora],
+    m.tipo_movimiento AS [Movimiento],
+    m.cantidad AS [Cantidad (Kg)],
+    m.stock_anterior AS [Stock anterior (Kg)],
+    m.stock_final AS [Stock final (Kg)]
+FROM MOVIMIENTO_INVENTARIO m
+INNER JOIN ALIMENTO a ON m.id_alimento = a.id_alimento
+WHERE a.tipo_alimento = 'Croquetas'
+AND a.unidad_medida = 'Kg'
+AND m.stock_anterior IS NOT NULL
+AND m.stock_final IS NOT NULL
+ORDER BY m.id_movimiento DESC;";
 
                     using (SqlDataAdapter adaptador =
                         new SqlDataAdapter(sql, con))

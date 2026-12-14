@@ -199,4 +199,7 @@
   <data name="GAT018" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\tugce-besel-tfXfQiW8B2I-unsplash.jpg;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="LogoMishin" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\albergue logo_Mesa de trabajo 1.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

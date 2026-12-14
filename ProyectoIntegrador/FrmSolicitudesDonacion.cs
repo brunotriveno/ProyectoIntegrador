@@ -13,6 +13,20 @@ namespace ProyectoIntegrador
     public partial class FrmSolicitudes : Form
     {
         private bool operacionEnCurso;
+        private string? codigoGatoSeleccionado;
+        private bool desdeCatalogo;
+
+        public FrmSolicitudes(string codigo, string nombre) : this()
+        {
+            desdeCatalogo = true;
+            codigoGatoSeleccionado = codigo;
+            cmbTipoSolicitud.SelectedItem = "Adopción";
+            cmbTipoSolicitud.Enabled = false;
+            lblSubtituloSolicitud.Text = "Gato seleccionado: " + nombre + " (" + codigo + ")";
+            btnVolverMenu.Text = "Volver al catálogo";
+            MostrarNuevaSolicitud(true);
+        }
+
         private string? notificacionPendiente;
         private Label? avisoTemporal;
         private System.Windows.Forms.Timer? temporizadorAviso;
@@ -2250,6 +2264,8 @@ namespace ProyectoIntegrador
         {
             if (mostrar)
                 MostrarPanel(pnlNuevaSolicitud);
+            else if (desdeCatalogo)
+                Close();
             else
                 MostrarMenu();
         }
@@ -2335,6 +2351,18 @@ namespace ProyectoIntegrador
                 return;
             }
 
+            if (cmbTipoSolicitud.Text == "Adopción" && codigoGatoSeleccionado == null)
+            {
+                MessageBox.Show("Seleccione el gato desde el Centro de Adopciones.");
+                return;
+            }
+
+            if (cmbTipoSolicitud.Text == "Adopción" && string.IsNullOrWhiteSpace(txtTelefonoSolicitante.Text))
+            {
+                MessageBox.Show("Ingrese un teléfono de contacto para la adopción.");
+                return;
+            }
+
             if (string.IsNullOrWhiteSpace(txtNombreSolicitante.Text))
             {
                 MessageBox.Show("Ingrese el nombre del solicitante.");
@@ -2388,6 +2416,16 @@ namespace ProyectoIntegrador
                     using (SqlConnection conexion = Conexion.ObtenerConexion())
                     {
                         string consulta = @"
+                    SET XACT_ABORT ON;
+                    SET NOCOUNT ON;
+                    BEGIN TRANSACTION;
+                    DECLARE @gato INT = NULL;
+                    IF @codigo IS NOT NULL
+                    BEGIN
+                        SELECT @gato = id_gato FROM GATOS WITH (UPDLOCK, HOLDLOCK)
+                        WHERE codigo_gato = @codigo AND estado_adopcion IN ('Disponible', 'En proceso');
+                        IF @gato IS NULL THROW 50001, 'El gato ya no está disponible.', 1;
+                    END;
                     INSERT INTO SOLICITUD
                     (
                         tipo_solicitud,
@@ -2395,7 +2433,8 @@ namespace ProyectoIntegrador
                         nombre_solicitante,
                         telefono,
                         correo,
-                        descripcion
+                        descripcion,
+                        id_gato
                     )
                     VALUES
                     (
@@ -2404,11 +2443,18 @@ namespace ProyectoIntegrador
                         @nombre,
                         @telefono,
                         @correo,
-                        @descripcion
-                    );";
+                        @descripcion,
+                        @gato
+                    );
+                    IF @gato IS NOT NULL
+                        UPDATE GATOS SET estado_adopcion = 'En proceso' WHERE id_gato = @gato;
+                    COMMIT TRANSACTION;
+                    SELECT 1;";
 
                         using (SqlCommand comando = new SqlCommand(consulta, conexion))
                         {
+                            comando.Parameters.Add("@codigo", SqlDbType.VarChar, 20)
+                                .Value = (object?)codigoGatoSeleccionado ?? DBNull.Value;
                             comando.Parameters.Add("@tipo", SqlDbType.VarChar, 50)
                                 .Value = cmbTipoSolicitud.Text;
 
@@ -2434,7 +2480,7 @@ namespace ProyectoIntegrador
                                     : txtDescripcionSolicitud.Text.Trim();
 
                             await conexion.OpenAsync();
-                            int filas = await comando.ExecuteNonQueryAsync();
+                            int filas = Convert.ToInt32(await comando.ExecuteScalarAsync());
 
                             if (filas > 0)
                             {
@@ -2468,7 +2514,8 @@ namespace ProyectoIntegrador
             txtCorreoSolicitante.Clear();
             txtDescripcionSolicitud.Clear();
 
-            cmbTipoSolicitud.SelectedIndex = -1;
+            if (!desdeCatalogo)
+                cmbTipoSolicitud.SelectedIndex = -1;
             dtpFechaSolicitud.Value = DateTime.Now;
 
             txtNombreSolicitante.Focus();
@@ -2488,8 +2535,10 @@ namespace ProyectoIntegrador
         correo,
         tipo_solicitud,
         fecha_solicitud,
-        estado
-    FROM SOLICITUD
+        s.estado,
+        CONCAT(g.codigo_gato, CASE WHEN g.id_gato IS NOT NULL THEN ' - ' + g.nombre ELSE '' END) AS gato
+    FROM SOLICITUD s
+    LEFT JOIN GATOS g ON s.id_gato = g.id_gato
     ORDER BY id_solicitud ASC";
 
                     using (SqlCommand comando = new SqlCommand(consulta, conexion))
@@ -2578,6 +2627,7 @@ namespace ProyectoIntegrador
             ObtenerColumna(dgvHistorialSolicitudes, "tipo_solicitud").HeaderText = "Tipo";
             ObtenerColumna(dgvHistorialSolicitudes, "fecha_solicitud").HeaderText = "Fecha";
             ObtenerColumna(dgvHistorialSolicitudes, "estado").HeaderText = "Estado";
+            ObtenerColumna(dgvHistorialSolicitudes, "gato").HeaderText = "Gato";
 
             ObtenerColumna(dgvHistorialSolicitudes, "fecha_solicitud")
                 .DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
@@ -2799,12 +2849,42 @@ namespace ProyectoIntegrador
                     using (SqlConnection conexion = Conexion.ObtenerConexion())
                     {
                         string consulta = @"
-                    UPDATE SOLICITUD
-                    SET estado = @estado,
-                        observacion_admin = @observacion,
-                        fecha_respuesta = GETDATE()
-                    WHERE id_solicitud = @id
-                      AND estado = 'Pendiente';";
+                    SET XACT_ABORT ON;
+                    SET NOCOUNT ON;
+                    BEGIN TRANSACTION;
+                    DECLARE @gato INT, @tipo VARCHAR(30), @actual VARCHAR(20);
+                    SELECT @gato = id_gato FROM SOLICITUD WHERE id_solicitud = @id;
+                    IF @gato IS NOT NULL
+                        SELECT @actual = estado_adopcion FROM GATOS WITH (UPDLOCK, HOLDLOCK) WHERE id_gato = @gato;
+                    SELECT @tipo = tipo_solicitud FROM SOLICITUD WITH (UPDLOCK, HOLDLOCK)
+                    WHERE id_solicitud = @id AND estado = 'Pendiente';
+                    IF @tipo IS NULL
+                    BEGIN
+                        COMMIT TRANSACTION;
+                        SELECT 0;
+                        RETURN;
+                    END;
+                    IF @tipo = 'Adopción' AND @estado = 'Aprobada'
+                    BEGIN
+                        IF @gato IS NULL OR @actual IS NULL OR @actual = 'Adoptado'
+                            THROW 50002, 'El gato no está disponible para adopción.', 1;
+                        INSERT INTO ADOPCION (fecha_adopcion, nombre_adoptante, contacto_adoptante, id_gato, id_solicitud)
+                        SELECT CAST(GETDATE() AS DATE), nombre_solicitante, telefono, id_gato, id_solicitud
+                        FROM SOLICITUD WHERE id_solicitud = @id;
+                        UPDATE GATOS SET estado_adopcion = 'Adoptado' WHERE id_gato = @gato;
+                        UPDATE SOLICITUD SET estado = 'Rechazada', fecha_respuesta = GETDATE(),
+                            observacion_admin = 'El gato fue adoptado mediante otra solicitud.'
+                        WHERE id_gato = @gato AND id_solicitud <> @id AND estado = 'Pendiente';
+                    END;
+                    UPDATE SOLICITUD SET estado = @estado, observacion_admin = @observacion,
+                        fecha_respuesta = GETDATE() WHERE id_solicitud = @id;
+                    IF @tipo = 'Adopción' AND @estado = 'Rechazada' AND @gato IS NOT NULL
+                        UPDATE GATOS SET estado_adopcion = CASE WHEN EXISTS
+                            (SELECT 1 FROM SOLICITUD WHERE id_gato = @gato AND estado = 'Pendiente')
+                            THEN 'En proceso' ELSE 'Disponible' END
+                        WHERE id_gato = @gato AND estado_adopcion <> 'Adoptado';
+                    COMMIT TRANSACTION;
+                    SELECT 1;";
 
                         using (SqlCommand comando = new SqlCommand(consulta, conexion))
                         {
@@ -2821,7 +2901,7 @@ namespace ProyectoIntegrador
 
                             await conexion.OpenAsync();
 
-                            filasAfectadas = await comando.ExecuteNonQueryAsync();
+                            filasAfectadas = Convert.ToInt32(await comando.ExecuteScalarAsync());
 
                         }
                     }
